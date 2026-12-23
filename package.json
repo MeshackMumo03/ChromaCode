@@ -1,7 +1,7 @@
 {
   "name": "chromacode",
   "main": "expo-router/entry",
-  "version": "2.88",
+  "version": "2.89",
   "scripts": {
     "dev": "concurrently \"expo start --tunnel --port 8081\" \"npm run backend\"",
     "dev:qr": "concurrently \"expo start --tunnel\" \"npm run backend\"",
@@ -44,7 +44,6 @@
     "expo-video": "~57.0.2",
     "expo-web-browser": "~57.0.2",
     "jsonwebtoken": "^9.0.3",
-    "mongodb": "^7.1.0",
     "react": "19.2.3",
     "react-dom": "19.2.3",
     "react-native": "0.86.2",
