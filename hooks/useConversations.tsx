@@ -1,6 +1,7 @@
 import React, { createContext, useContext, useState, useEffect, useCallback } from 'react';
 import { useAuth } from './useAuth';
 import { useSocket } from './useSocket';
+import { useCatchUp } from './useCatchUp';
 import { getBaseUrl } from '@/constants/api';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
@@ -86,6 +87,8 @@ export function ConversationsProvider({ children }: { children: React.ReactNode 
     }
   }, [token]);
 
+  useCatchUp(fetchConversations);
+
   const markAsRead = useCallback(async (conversationId: string) => {
     if (!token) return;
     try {
@@ -118,13 +121,11 @@ export function ConversationsProvider({ children }: { children: React.ReactNode 
   useEffect(() => {
     if (socket) {
       const handleNewMessage = (data: any) => {
-        console.log('--- Socket: new_message received ---', data.message.text || data.message.mediaType);
         setConversations(prev => {
           const updated = [...prev];
           const index = updated.findIndex(c => c._id === data.conversationId);
           
           if (index !== -1) {
-            console.log('Updating existing conversation in list:', data.conversationId);
             const updatedConv = {
               ...updated[index],
               lastMessage: data.message,
@@ -136,7 +137,6 @@ export function ConversationsProvider({ children }: { children: React.ReactNode 
             AsyncStorage.setItem(CACHE_KEY_CONVERSATIONS, JSON.stringify(result.slice(0, 50)));
             return result;
           } else {
-            console.log('Conversation not found in list, fetching all...');
             fetchConversations(); // Fetch new conversation
             return prev;
           }

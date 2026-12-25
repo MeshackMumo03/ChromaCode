@@ -13,6 +13,7 @@ import { useHistory } from '@/hooks/useHistory';
 import { useSettings } from '@/hooks/useSettings';
 import { useSocket } from '@/hooks/useSocket';
 import { useToast } from '@/hooks/useToast';
+import { newClientId, resilientFetch } from '@/utils/resilientFetch';
 import { Ionicons } from '@expo/vector-icons';
 import * as Haptics from 'expo-haptics';
 import { useFocusEffect, useRouter } from 'expo-router';
@@ -122,12 +123,17 @@ export default function ChromaScreen() {
 
     // Determine the correct codeId to send
     // Preset codes have _id like "preset-0"; custom codes have a real MongoDB ObjectId
-    const isPreset = selectedCode._id && selectedCode._id.toString().startsWith('preset-');
     const codeIdToSend = selectedCode._id;
+    const clientId = newClientId();
+
+    // Close the picker straight away so a slow connection can't cause a double tap.
+    setModalVisible(false);
+    setSelectedCode(null);
+    showToast('Sending code...', 'info');
 
     try {
       if (type === 'group') {
-        const response = await fetch(`${BASE_URL}/conversations/${recipientId}/messages`, {
+        const response = await resilientFetch(BASE_URL, `/conversations/${recipientId}/messages`, {
           method: 'POST',
           headers: {
             'Content-Type': 'application/json',
@@ -136,6 +142,7 @@ export default function ChromaScreen() {
           body: JSON.stringify({
             text: `Shared the code: ${selectedCode.name} — ${selectedCode.meaning}`,
             codeId: codeIdToSend,
+            clientId,
           }),
         });
         if (response.ok) {
@@ -151,7 +158,7 @@ export default function ChromaScreen() {
           showToast(data.message || 'Could not send code to group.', 'error');
         }
       } else {
-        const response = await fetch(`${BASE_URL}/conversations`, {
+        const response = await resilientFetch(BASE_URL, '/conversations', {
           method: 'POST',
           headers: {
             'Content-Type': 'application/json',
@@ -161,6 +168,7 @@ export default function ChromaScreen() {
             recipientId,
             text: `Sent you the code: ${selectedCode.name} — ${selectedCode.meaning}`,
             codeId: codeIdToSend,
+            clientId,
           }),
         });
         const data = await response.json();
@@ -178,11 +186,8 @@ export default function ChromaScreen() {
         }
       }
     } catch (error) {
-      showToast('Network error while sending code.', 'error');
+      showToast('Could not reach the server.', 'error', 'Your code was not sent. Check your connection and try again.');
     }
-
-    setModalVisible(false);
-    setSelectedCode(null);
   };
 
   const filteredCodes = codes.filter((code) => {
@@ -191,7 +196,8 @@ export default function ChromaScreen() {
     return visibleCodes.includes(code.name);
   });
 
-  if (isLoading && !refreshing) {
+  // Only when there is nothing to show yet, not on every visit to this tab.
+  if (isLoading && !refreshing && codes.length === 0) {
     return (
       <ThemedView
         style={[styles.container, { backgroundColor: colors.background, justifyContent: 'center', alignItems: 'center' }]}

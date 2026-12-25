@@ -14,6 +14,7 @@ import { useAuth } from '@/hooks/useAuth';
 import { useToast } from '@/hooks/useToast';
 import { getBaseUrl } from '@/constants/api';
 import { StyledButton } from '@/components/StyledButton';
+import { UpdateRow } from '@/components/UpdateRow';
 import { APP_VERSION } from '@/constants/version';
 
 const BASE_URL = getBaseUrl();
@@ -240,6 +241,7 @@ export default function SettingsScreen() {
 
         <View style={styles.section}>
           <ThemedText style={styles.sectionTitle}>App Maintenance</ThemedText>
+          <UpdateRow />
           <SettingRow 
             icon="trash-outline" 
             label="Clear Cache" 

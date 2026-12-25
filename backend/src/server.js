@@ -97,9 +97,6 @@ app.set('io', io);
 app.set('connectedUsers', connectedUsers);
 app.set('activeSockets', activeSockets);
 
-// Connect to MongoDB
-connectDB();
-
 // Serve static files from the 'uploads' directory
 app.use('/uploads', express.static(uploadsDir));
 
@@ -120,9 +117,12 @@ app.get('/api/health', (req, res) => {
     res.json({ status: 'ok', message: 'Server is running' });
 });
 
-// Start server
-http.listen(PORT, '0.0.0.0', () => {
-    console.log(`🚀 Server running on port ${PORT}`);
+// Start accepting requests only once the database is ready. Otherwise the first
+// requests and live connections after the server wakes up fail.
+connectDB().then(() => {
+    http.listen(PORT, '0.0.0.0', () => {
+        console.log(`Server running on port ${PORT}`);
+    });
 });
 
 // Generic Error Handler

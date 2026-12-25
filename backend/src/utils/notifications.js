@@ -28,7 +28,14 @@ const sendPushNotification = async (recipientId, title, body, data = {}, activeS
 
   if (isUserActive(activeSockets, recipientIdStr)) return 'skipped-active';
 
-  const recipient = await User.findById(recipientId).select('pushToken').lean();
+  // Callers don't wait for this, so an error that escaped would stop the whole server.
+  let recipient;
+  try {
+    recipient = await User.findById(recipientId).select('pushToken').lean();
+  } catch (error) {
+    console.error('[Notifications] Could not load the push token:', error?.message || error);
+    return 'error';
+  }
   if (!recipient?.pushToken || !Expo.isExpoPushToken(recipient.pushToken)) return 'no-token';
 
   const text = typeof body === 'string' ? body : '';

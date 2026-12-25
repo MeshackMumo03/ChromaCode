@@ -54,8 +54,8 @@ export function CodesProvider({ children }: { children: ReactNode }) {
       const data: Code[] = await response.json();
       setCodes(data);
     } catch (err: any) {
+      // Keep the codes already on screen; one failed refresh shouldn't empty the library.
       setError(err.message);
-      setCodes([]);
     } finally {
       setIsLoading(false);
     }

@@ -4,9 +4,11 @@ import { getBaseUrl, getGroupImageUrl, getImageUrl, getVideoThumbnailUrl } from 
 import { Colors } from "@/constants/theme";
 import { useColorScheme } from "@/hooks/use-color-scheme";
 import { useAuth } from "@/hooks/useAuth";
+import { useCatchUp } from "@/hooks/useCatchUp";
 import { useConversations } from "@/hooks/useConversations";
 import { useSocket } from "@/hooks/useSocket";
 import { useToast } from "@/hooks/useToast";
+import { newClientId, resilientFetch } from "@/utils/resilientFetch";
 import { uploadFileToEndpoint } from "@/utils/uploadFile";
 import { Ionicons } from "@expo/vector-icons";
 import AsyncStorage from "@react-native-async-storage/async-storage";
@@ -943,6 +945,29 @@ export default function ChatScreen() {
     init();
   }, [id, token]);
 
+  // Fetch what arrived while the phone was asleep or disconnected.
+  const catchUp = useCallback(async () => {
+    if (!token || !id) return;
+    try {
+      const res = await fetch(`${BASE_URL}/conversations/${id}?page=1&limit=20`, {
+        headers: { Authorization: `Bearer ${token}` },
+      });
+      if (!res.ok) return;
+      const latest: Message[] = (await res.json()).messages || [];
+      setMessages((prev) => {
+        const byId = new Map(prev.map((m) => [m._id, m]));
+        latest.forEach((m) => byId.set(m._id, m));
+        return Array.from(byId.values()).sort(
+          (a, b) => new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime(),
+        );
+      });
+      markAsRead(id.toString());
+    } catch {
+      // Offline: the next reconnect tries again.
+    }
+  }, [id, token, markAsRead]);
+  useCatchUp(catchUp);
+
   // Socket listeners for new messages
   useEffect(() => {
     if (!socket) return;
@@ -1026,7 +1051,7 @@ export default function ChatScreen() {
     socket.on("user_status_change", handleStatusChange);
     socket.on("online_users", handleOnlineUsers);
 
-    socket.on("messages_read", (data: any) => {
+    const handleMessagesRead = (data: any) => {
       if (data.conversationId === id) {
         setMessages((prev) =>
           prev.map((m) =>
@@ -1034,7 +1059,8 @@ export default function ChatScreen() {
           ),
         );
       }
-    });
+    };
+    socket.on("messages_read", handleMessagesRead);
 
     return () => {
       socket.off("new_message", handleNewMessage);
@@ -1045,7 +1071,8 @@ export default function ChatScreen() {
       socket.off("message_deleted", handleDeleted);
       socket.off("user_status_change", handleStatusChange);
       socket.off("online_users", handleOnlineUsers);
-      socket.off("messages_read");
+      // Name the handler: without it this also removes the chat list's listener.
+      socket.off("messages_read", handleMessagesRead);
     };
   }, [id, token, user, socket]);
 
@@ -1338,13 +1365,14 @@ export default function ChatScreen() {
     );
 
     try {
-      const response = await fetch(`${BASE_URL}/conversations/${id}/messages`, {
+      const response = await resilientFetch(BASE_URL, `/conversations/${id}/messages`, {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
           Authorization: `Bearer ${token}`,
         },
         body: JSON.stringify({ 
+          clientId: newClientId(),
           text: optimisticMsg.text,
           replyTo: currentReplyTo?._id 
         }),
@@ -1360,6 +1388,9 @@ export default function ChatScreen() {
     } catch (error) {
       console.error("Network error during sending message:", error);
       setMessages((prev) => prev.filter((m) => m._id !== tempId));
+      // Give the text back instead of losing it.
+      setNewMessage((current) => current || optimisticMsg.text);
+      showToast("Could not reach the server.", "error", "Your message was not sent. Please try again.");
     }
   }, [newMessage, token, id, user, replyingTo, BASE_URL]);
 

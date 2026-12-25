@@ -28,10 +28,16 @@ async function authenticateSocket(socket, next) {
  * a member. Checked on every event, so someone removed from a group stops at once.
  */
 async function otherMemberRooms(userId, conversationId) {
-  if (typeof conversationId !== 'string' || !mongoose.isValidObjectId(conversationId)) return null;
-  const conversation = await Conversation.findOne({ _id: conversationId, participants: userId }).select('participants').lean();
-  if (!conversation) return null;
-  return conversation.participants.map(String).filter((id) => id !== userId);
+  // Socket events have no error handler, so a database error here would stop the server.
+  try {
+    if (typeof conversationId !== 'string' || !mongoose.isValidObjectId(conversationId)) return null;
+    const conversation = await Conversation.findOne({ _id: conversationId, participants: userId }).select('participants').lean();
+    if (!conversation) return null;
+    return conversation.participants.map(String).filter((id) => id !== userId);
+  } catch (error) {
+    console.error('[Socket] Could not load chat members:', error?.message || error);
+    return null;
+  }
 }
 
 /**

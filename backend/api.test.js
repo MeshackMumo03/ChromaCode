@@ -19,6 +19,8 @@ const protect = require('./src/middleware/authMiddleware');
 const errorHandler = require('./src/middleware/errorHandler');
 const userRoutes = require('./src/routes/userRoutes');
 const conversationRoutes = require('./src/routes/conversationRoutes');
+const codeRoutes = require('./src/routes/codeRoutes');
+const Code = require('./src/models/Code');
 const botRoutes = require('./src/bot/routes/botRoutes');
 const { attachSocketHandlers } = require('./src/socket');
 
@@ -76,6 +78,7 @@ before(async () => {
   });
   app.use('/api/users', userRoutes);
   app.use('/api/conversations', protect, conversationRoutes);
+  app.use('/api/codes', protect, codeRoutes);
   app.use('/api/bot', botRoutes);
   app.use(errorHandler);
   await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
@@ -205,4 +208,48 @@ test('bot routes need the bot token', { skip }, async () => {
   assert.equal((await call('POST', '/bot/signals', { body: { signalText: 'spoof' } })).status, 401);
   const response = await fetch(`${base}/api/bot/analytics`, { headers: { Authorization: 'Bearer test-bot-token' } });
   assert.equal(response.status, 200);
+});
+
+test('a code the friend receives is the one that was picked, even with custom codes', { skip }, async () => {
+  const presets = (await call('GET', '/codes', { as: alice })).data.filter((c) => c._id.startsWith('preset-'));
+  // Owning a code with a preset's name hides that preset from the list.
+  await Code.create({ user: alice._id, name: presets[0].name, color: '#123456', meaning: 'mine' });
+  const picked = (await call('GET', '/codes', { as: alice })).data.filter((c) => c._id.startsWith('preset-'))[3];
+  const bobSocket = await open(bob);
+  const live = received(bobSocket, 'new_message');
+  const { status } = await call('POST', '/conversations', { as: alice, body: { recipientId: String(bob._id), text: 'code', codeId: picked._id } });
+  assert.equal(status, 201);
+  assert.equal((await live).message.codeId.name, picked.name);
+});
+
+test('retrying a send does not create a second message', { skip }, async () => {
+  const body = { recipientId: String(bob._id), text: 'retry me', codeId: 'preset-1', clientId: 'send-1' };
+  const first = await call('POST', '/conversations', { as: alice, body });
+  const again = await call('POST', '/conversations', { as: alice, body });
+  assert.equal(first.status, 201);
+  assert.equal(again.status, 200);
+  assert.equal(again.data.message._id, first.data.message._id);
+  assert.equal(again.data.message.text, 'retry me');
+
+  const chat = `/conversations/${first.data.conversation._id}/messages`;
+  const inChat = await call('POST', chat, { as: alice, body: { text: 'hello', clientId: 'send-2' } });
+  const inChatAgain = await call('POST', chat, { as: alice, body: { text: 'hello', clientId: 'send-2' } });
+  assert.equal(inChatAgain.data._id, inChat.data._id);
+  assert.equal(await Message.countDocuments({ clientId: { $in: ['send-1', 'send-2'] } }), 2);
+
+  // Someone else using the same ID is a different message.
+  const other = await call('POST', chat, { as: bob, body: { text: 'hi', clientId: 'send-2' } });
+  assert.equal(other.status, 201);
+});
+
+test('unread counts are per chat and leave out messages already read', { skip }, async () => {
+  const body = { recipientId: String(mallory._id), text: 'one' };
+  const { data } = await call('POST', '/conversations', { as: bob, body });
+  await call('PUT', `/conversations/${data.conversation._id}/read`, { as: mallory });
+  for (const text of ['two', 'three']) await call('POST', '/conversations', { as: bob, body: { ...body, text } });
+  const unread = async (as) => (await call('GET', '/conversations', { as })).data.find((c) => c._id === data.conversation._id).unreadCount;
+  assert.equal(await unread(mallory), 2);
+  assert.equal(await unread(bob), 0);
+  await call('PUT', `/conversations/${data.conversation._id}/read`, { as: mallory });
+  assert.equal(await unread(mallory), 0);
 });

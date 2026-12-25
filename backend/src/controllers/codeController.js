@@ -18,14 +18,13 @@ const getCodes = async (req, res) => {
     const userCodeNames = new Set(userCodes.map(c => c.name));
     
     // 3. Filter preset codes to only include those the user doesn't already have a custom/propagated version of
-    const uniquePresetCodes = PRESET_CODES.filter(pc => !userCodeNames.has(pc.name));
+    // The ID is the preset's place in the full list, which is how messages look it
+    // up again. Numbering after the filter would make every later code the wrong one.
+    const formattedPresets = PRESET_CODES
+      .map((pc, index) => ({ ...pc, _id: `preset-${index}` }))
+      .filter(pc => !userCodeNames.has(pc.name));
 
     // 4. Combine the lists
-    // We add a virtual _id or mock _id for preset codes that aren't in DB yet
-    const formattedPresets = uniquePresetCodes.map((pc, index) => ({
-      ...pc,
-      _id: `preset-${index}`
-    }));
 
     const allCodes = [...userCodes, ...formattedPresets];
     console.log(`Returning ${allCodes.length} codes for user ${req.user.id} (${userCodes.length} custom/propagated)`);

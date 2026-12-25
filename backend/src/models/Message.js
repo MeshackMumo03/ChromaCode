@@ -22,6 +22,11 @@ const MessageSchema = new mongoose.Schema({
   presetCodeId: {
     type: String,
   },
+  // Set by the app per send, so a retry after a dropped connection isn't a second message.
+  clientId: {
+    type: String,
+    maxlength: 64,
+  },
   replyTo: {
     type: mongoose.Schema.Types.ObjectId,
     ref: 'Message',

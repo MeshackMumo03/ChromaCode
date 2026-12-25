@@ -54,6 +54,19 @@ const findMemberMessage = async (req, res) => {
 const validParticipantList = (participants) => Array.isArray(participants)
   && participants.every((id) => typeof id === 'string' && mongoose.isValidObjectId(id));
 
+/** The message an earlier attempt of this same send already saved, if any. */
+const findAlreadySent = async (conversationId, sender, clientId) => {
+  if (typeof clientId !== 'string' || !clientId) return null;
+  const message = await Message.findOne({ conversationId, sender, clientId })
+    .select('-mediaData')
+    .populate('sender', 'username profilePicture')
+    .populate('codeId')
+    .lean();
+  if (!message) return null;
+  if (message.text) message.text = decrypt(message.text);
+  return populatePresetCodeObj(message);
+};
+
 /**
  * Manually populate preset codes into the message object.
  * Preset codes are not DB records so cannot be populated via Mongoose.
@@ -83,7 +96,7 @@ const populatePresetCodeObj = (msgObj) => {
 // @route   POST /api/conversations
 // @access  Private
 const startConversation = asyncHandler(async (req, res) => {
-  const { recipientId, text, codeId, replyTo, mediaType, mediaUrl, mediaData, fileName, fileSize, fileMimeType } = req.body;
+  const { recipientId, text, codeId, replyTo, mediaType, mediaUrl, mediaData, fileName, fileSize, fileMimeType, clientId } = req.body;
   const senderId = req.user._id;
 
   if (!recipientId) {
@@ -129,6 +142,9 @@ const startConversation = asyncHandler(async (req, res) => {
     return res.status(200).json({ conversation, message: null });
   }
 
+  const alreadySent = await findAlreadySent(conversation._id, senderId, clientId);
+  if (alreadySent) return res.status(200).json({ conversation, message: alreadySent });
+
   const isPreset = codeId && typeof codeId === 'string' && codeId.startsWith('preset-');
   const validCodeId = !isPreset && codeId && mongoose.Types.ObjectId.isValid(codeId) ? codeId : null;
   const validReplyTo = replyTo && mongoose.Types.ObjectId.isValid(replyTo) ? replyTo : null;
@@ -145,6 +161,7 @@ const startConversation = asyncHandler(async (req, res) => {
     text: encrypt(text || ''),
     codeId: validCodeId,
     presetCodeId: isPreset ? codeId : undefined,
+    clientId: typeof clientId === 'string' && clientId ? clientId : undefined,
     replyTo: validReplyTo,
     mediaType: mediaType || 'none',
     mediaUrl: mediaUrl || '',
@@ -267,21 +284,21 @@ const getConversations = asyncHandler(async (req, res) => {
     .sort({ updatedAt: -1 })
     .lean(); // Return plain JS objects for speed
 
-  // Add unread count for each conversation
-  const conversationsWithUnread = await Promise.all(conversations.map(async (conv) => {
-    const unreadCount = await Message.countDocuments({
-      conversationId: conv._id,
-      readBy: { $ne: userId }
-    });
-    
-    conv.unreadCount = unreadCount;
+  // Unread counts for every chat in one query, not one query per chat
+  const counts = await Message.aggregate([
+    { $match: { conversationId: { $in: conversations.map((conv) => conv._id) }, readBy: { $ne: userId } } },
+    { $group: { _id: '$conversationId', count: { $sum: 1 } } },
+  ]);
+  const unreadById = new Map(counts.map(({ _id, count }) => [String(_id), count]));
+
+  conversations.forEach((conv) => {
+    conv.unreadCount = unreadById.get(String(conv._id)) || 0;
     if (conv.lastMessage && conv.lastMessage.text) {
       conv.lastMessage.text = decrypt(conv.lastMessage.text);
     }
-    return conv;
-  }));
+  });
 
-  res.json(conversationsWithUnread);
+  res.json(conversations);
 });
 
 // @desc    Get a single conversation with paginated messages
@@ -344,7 +361,7 @@ const getConversation = asyncHandler(async (req, res) => {
 // @route   POST /api/conversations/:id/messages
 // @access  Private
 const sendMessage = asyncHandler(async (req, res) => {
-  const { text, codeId, replyTo, mediaType, mediaUrl, mediaData, fileName, fileSize, fileMimeType } = req.body;
+  const { text, codeId, replyTo, mediaType, mediaUrl, mediaData, fileName, fileSize, fileMimeType, clientId } = req.body;
   const senderId = req.user._id;
   const conversationId = req.params.id;
 
@@ -373,6 +390,9 @@ const sendMessage = asyncHandler(async (req, res) => {
     throw new Error('You cannot send messages to this conversation because you are blocked.');
   }
 
+  const alreadySent = await findAlreadySent(conversation._id, senderId, clientId);
+  if (alreadySent) return res.status(200).json(alreadySent);
+
   const isPreset = codeId && typeof codeId === 'string' && codeId.startsWith('preset-');
   const validCodeId = !isPreset && codeId && mongoose.Types.ObjectId.isValid(codeId) ? codeId : null;
   const validReplyTo = replyTo && mongoose.Types.ObjectId.isValid(replyTo) ? replyTo : null;
@@ -389,6 +409,7 @@ const sendMessage = asyncHandler(async (req, res) => {
     text: encrypt(text || ''),
     codeId: validCodeId,
     presetCodeId: isPreset ? codeId : undefined,
+    clientId: typeof clientId === 'string' && clientId ? clientId : undefined,
     replyTo: validReplyTo,
     mediaType: mediaType || 'none',
     mediaUrl: mediaUrl || '',

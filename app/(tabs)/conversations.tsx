@@ -120,7 +120,7 @@ export default function ConversationsScreen() {
           keyExtractor={(item) => item._id}
           refreshControl={
             <RefreshControl
-              refreshing={refreshing || isLoading}
+              refreshing={refreshing || (isLoading && conversations.length === 0)}
               onRefresh={onRefresh}
               colors={[colors.tint]}
               tintColor={colors.tint}

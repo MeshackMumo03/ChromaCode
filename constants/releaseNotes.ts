@@ -18,6 +18,15 @@ export interface ReleaseNote {
 
 export const RELEASE_NOTES: ReleaseNote[] = [
   {
+    version: '2.90',
+    bullets: [
+      "New messages show up right away, including ones sent while your phone was asleep.",
+      "Sending a colour code now waits for the server and tries again instead of failing.",
+      "Friends always receive the exact code you picked.",
+      "Check for updates from Settings, under App Maintenance.",
+    ],
+  },
+  {
     version: '2.82',
     bullets: [
       "Push notifications are back: get new messages even when ChromaCode is closed (needs the latest app install).",
