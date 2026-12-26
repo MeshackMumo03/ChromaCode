@@ -1,3 +1,4 @@
+import { oneLine } from '@/utils/oneLine';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { getImageUrl } from '@/constants/api';
@@ -91,7 +92,7 @@ const DateGroupHeader = ({
   <View style={styles.groupHeader}>
     <View style={[styles.groupLine, { backgroundColor: colors.icon + '30' }]} />
     <View style={[styles.groupPill, { backgroundColor: colors.tint + '18', borderColor: colors.tint + '30' }]}>
-      <ThemedText style={[styles.groupTitle, { color: colors.tint }]}>{title}</ThemedText>
+      <ThemedText style={[styles.groupTitle, { color: colors.tint }]}>{oneLine(title)}</ThemedText>
     </View>
     <View style={[styles.groupLine, { backgroundColor: colors.icon + '30' }]} />
   </View>

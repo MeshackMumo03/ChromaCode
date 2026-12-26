@@ -18,6 +18,14 @@ export interface ReleaseNote {
 
 export const RELEASE_NOTES: ReleaseNote[] = [
   {
+    version: '2.91',
+    bullets: [
+      "Fixed codes and messages failing to send after your phone changed network or slept.",
+      "Your friends appear right away when you send a code.",
+      "Fixed labels with a missing last word, like Tap to send.",
+    ],
+  },
+  {
     version: '2.90',
     bullets: [
       "New messages show up right away, including ones sent while your phone was asleep.",

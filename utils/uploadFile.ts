@@ -1,4 +1,5 @@
 import * as FileSystem from 'expo-file-system/legacy';
+import { Platform } from 'react-native';
 
 /**
  * Uploads a local (or content://) URI to a backend endpoint as multipart/form-data.
@@ -44,7 +45,11 @@ export async function uploadFileToEndpoint(
       fieldName,
       mimeType,
       parameters: fileName ? { filename: fileName } : undefined,
-      headers: token ? { Authorization: `Bearer ${token}` } : undefined,
+      headers: {
+        ...(token ? { Authorization: `Bearer ${token}` } : {}),
+        // Android: don't keep the connection for later; see apiFetch.ts.
+        ...(Platform.OS === 'android' ? { Connection: 'close' } : {}),
+      },
     });
 
     let parsed: any = null;

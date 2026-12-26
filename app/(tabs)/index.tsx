@@ -24,6 +24,7 @@ import {
   View,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { apiFetch } from '@/utils/apiFetch';
 
 const BASE_URL = getBaseUrl();
 
@@ -297,7 +298,7 @@ export default function HomeScreen() {
       searchDebounce.current = setTimeout(async () => {
         setIsSearching(true);
         try {
-          const response = await fetch(
+          const response = await apiFetch(
             `${BASE_URL}/users/search?username=${encodeURIComponent(safe.trim())}`,
             { headers: { Authorization: `Bearer ${token}` } },
           );
@@ -319,7 +320,7 @@ export default function HomeScreen() {
 
   const handleAddFriend = async (friendId: string, friendUsername: string) => {
     try {
-      const response = await fetch(`${BASE_URL}/users/friend-request`, {
+      const response = await apiFetch(`${BASE_URL}/users/friend-request`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
@@ -341,7 +342,7 @@ export default function HomeScreen() {
   const handleStartChat = async (friendId: string, friendUsername: string) => {
     if (!token || !user) return;
     try {
-      const response = await fetch(`${BASE_URL}/conversations`, {
+      const response = await apiFetch(`${BASE_URL}/conversations`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
@@ -365,7 +366,7 @@ export default function HomeScreen() {
     if (!token) return;
     setIsFetchingFriends(true);
     try {
-      const response = await fetch(`${BASE_URL}/users/friends`, {
+      const response = await apiFetch(`${BASE_URL}/users/friends`, {
         headers: { Authorization: `Bearer ${token}` },
       });
       const data = await response.json();

@@ -15,6 +15,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Platform } from 'react-native';
 import { getBaseUrl } from '@/constants/api';
 import { useAuth } from './useAuth';
+import { apiFetch } from '@/utils/apiFetch';
 
 type NotificationsModule = typeof import('expo-notifications');
 type DeviceModule = typeof import('expo-device');
@@ -64,7 +65,7 @@ export function loadNotificationModules() {
 
 /** Saves (or clears, with '') this device's push token for the logged-in user. */
 export async function savePushToken(authToken: string, pushToken: string) {
-  const response = await fetch(`${getBaseUrl()}/users/push-token`, {
+  const response = await apiFetch(`${getBaseUrl()}/users/push-token`, {
     method: 'PUT',
     headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${authToken}` },
     body: JSON.stringify({ pushToken }),

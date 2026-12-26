@@ -12,6 +12,7 @@ import { useAuth } from '@/hooks/useAuth';
 import { getBaseUrl, getImageUrl } from '@/constants/api';
 import { Image as ExpoImage } from 'expo-image';
 import { useToast } from '@/hooks/useToast';
+import { apiFetch } from '@/utils/apiFetch';
 
 const BASE_URL = getBaseUrl();
 
@@ -31,7 +32,7 @@ export default function BlockedUsersScreen() {
     setLoading(true);
     try {
       // Fetch profile for blocked users (ids)
-      const profileRes = await fetch(`${BASE_URL}/users/profile`, {
+      const profileRes = await apiFetch(`${BASE_URL}/users/profile`, {
         headers: { 'Authorization': `Bearer ${token}` },
       });
       const profileData = await profileRes.json();
@@ -39,7 +40,7 @@ export default function BlockedUsersScreen() {
       // Fetch detailed list of all users to resolve blocked user details 
       // OR if the backend supports it, we could have a specific endpoint.
       // For now, let's fetch friends to show users that CAN be blocked.
-      const friendsRes = await fetch(`${BASE_URL}/users/friends`, {
+      const friendsRes = await apiFetch(`${BASE_URL}/users/friends`, {
         headers: { 'Authorization': `Bearer ${token}` },
       });
       const friendsData = await friendsRes.json();
@@ -93,7 +94,7 @@ export default function BlockedUsersScreen() {
           style: 'destructive',
           onPress: async () => {
             try {
-              const response = await fetch(`${BASE_URL}/users/block`, {
+              const response = await apiFetch(`${BASE_URL}/users/block`, {
                 method: 'POST',
                 headers: {
                   'Content-Type': 'application/json',
@@ -120,7 +121,7 @@ export default function BlockedUsersScreen() {
 
   const handleUnblock = async (userId: string, username: string) => {
     try {
-      const response = await fetch(`${BASE_URL}/users/unblock`, {
+      const response = await apiFetch(`${BASE_URL}/users/unblock`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',

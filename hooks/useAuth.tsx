@@ -2,6 +2,7 @@ import { getBaseUrl } from '@/constants/api'; // Import getBaseUrl from centrali
 import { useRouter } from 'expo-router'; // Import useRouter
 import * as SecureStore from 'expo-secure-store'; // For storing JWT securely
 import { createContext, ReactNode, useContext, useEffect, useState } from 'react';
+import { apiFetch } from '@/utils/apiFetch';
 
 export interface User {
   _id: string;
@@ -90,7 +91,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const login = async (email: string, password: string): Promise<boolean> => {
     try {
       setIsLoading(true);
-      const response = await fetch(`${BASE_URL}/users/login`, {
+      const response = await apiFetch(`${BASE_URL}/users/login`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
@@ -133,7 +134,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const register = async (username: string, email: string, password: string): Promise<{ success: boolean; needsVerification?: boolean; email?: string }> => {
     try {
       setIsLoading(true);
-      const response = await fetch(`${BASE_URL}/users/register`, {
+      const response = await apiFetch(`${BASE_URL}/users/register`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
@@ -160,7 +161,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const verifyEmail = async (email: string, code: string): Promise<boolean> => {
     try {
       setIsLoading(true);
-      const response = await fetch(`${BASE_URL}/users/verify-email`, {
+      const response = await apiFetch(`${BASE_URL}/users/verify-email`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ email, code }),
@@ -187,7 +188,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const resendVerificationEmail = async (email: string): Promise<{ success: boolean; message?: string }> => {
     try {
       setIsLoading(true);
-      const response = await fetch(`${BASE_URL}/users/resend-verification`, {
+      const response = await apiFetch(`${BASE_URL}/users/resend-verification`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ email }),
@@ -208,7 +209,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const forgotPassword = async (email: string): Promise<boolean> => {
     try {
       setIsLoading(true);
-      const response = await fetch(`${BASE_URL}/users/forgot-password`, {
+      const response = await apiFetch(`${BASE_URL}/users/forgot-password`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ email }),
@@ -228,7 +229,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const resetPassword = async (email: string, code: string, newPassword: string): Promise<boolean> => {
     try {
       setIsLoading(true);
-      const response = await fetch(`${BASE_URL}/users/reset-password`, {
+      const response = await apiFetch(`${BASE_URL}/users/reset-password`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ email, code, newPassword }),
@@ -256,7 +257,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const googleLogin = async (userInfo: any): Promise<boolean> => {
     try {
       setIsLoading(true);
-      const response = await fetch(`${BASE_URL}/users/google-login`, {
+      const response = await apiFetch(`${BASE_URL}/users/google-login`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(userInfo),
@@ -288,7 +289,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     // Stop push notifications for this account on this device. Best effort:
     // a network failure must never block logging out.
     if (token) {
-      fetch(`${BASE_URL}/users/push-token`, {
+      apiFetch(`${BASE_URL}/users/push-token`, {
+        repeatable: false, // a late retry could undo the next login's token
         method: 'PUT',
         headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
         body: JSON.stringify({ pushToken: '' }),
@@ -318,7 +320,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const fetchUser = async () => {
     if (token) {
       try {
-        const response = await fetch(`${BASE_URL}/users/profile`, {
+        const response = await apiFetch(`${BASE_URL}/users/profile`, {
           headers: {
             Authorization: `Bearer ${token}`,
           },

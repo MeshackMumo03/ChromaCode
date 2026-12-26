@@ -12,6 +12,7 @@ import { useLocalSearchParams, useNavigation, useRouter } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
 import { ActivityIndicator, Alert, Pressable, RefreshControl, ScrollView, StyleSheet, TextInput, TouchableOpacity, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { apiFetch } from '@/utils/apiFetch';
 
 const BASE_URL = getBaseUrl();
 
@@ -39,7 +40,7 @@ export default function GroupSettingsScreen() {
   const fetchGroupDetails = useCallback(async () => {
     if (!token || !id) return;
     try {
-      const response = await fetch(`${BASE_URL}/conversations/${id}`, {
+      const response = await apiFetch(`${BASE_URL}/conversations/${id}`, {
         headers: { 'Authorization': `Bearer ${token}` },
       });
       const data = await response.json();
@@ -66,7 +67,7 @@ export default function GroupSettingsScreen() {
     if (!token) return;
     setSaving(true);
     try {
-      const response = await fetch(`${BASE_URL}/conversations/${id}/group`, {
+      const response = await apiFetch(`${BASE_URL}/conversations/${id}/group`, {
         method: 'PUT',
         headers: {
           'Content-Type': 'application/json',
@@ -151,7 +152,7 @@ export default function GroupSettingsScreen() {
           style: 'destructive',
           onPress: async () => {
             try {
-              const response = await fetch(`${BASE_URL}/conversations/${id}/leave`, {
+              const response = await apiFetch(`${BASE_URL}/conversations/${id}/leave`, {
                 method: 'DELETE',
                 headers: { 'Authorization': `Bearer ${token}` },
               });
@@ -181,7 +182,7 @@ export default function GroupSettingsScreen() {
           style: 'destructive',
           onPress: async () => {
             try {
-              const response = await fetch(`${BASE_URL}/conversations/${id}`, {
+              const response = await apiFetch(`${BASE_URL}/conversations/${id}`, {
                 method: 'DELETE',
                 headers: { 'Authorization': `Bearer ${token}` },
               });

@@ -5,7 +5,8 @@ import { Code } from '@/constants/codes';
 import { Colors } from '@/constants/theme';
 import { useColorScheme } from '@/hooks/use-color-scheme';
 import { useAuth } from '@/hooks/useAuth';
-import { useToast } from '@/hooks/useToast';
+import { useConversations } from '@/hooks/useConversations';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Ionicons } from '@expo/vector-icons';
 import { Image as ExpoImage } from 'expo-image';
 import { useCallback, useEffect, useState } from 'react';
@@ -20,6 +21,7 @@ import {
     TouchableOpacity,
     View,
 } from 'react-native';
+import { apiFetch } from '@/utils/apiFetch';
 
 const BASE_URL = getBaseUrl();
 
@@ -88,44 +90,43 @@ export default function UserSelectionModal({
   onUserSelect,
   code,
 }: UserSelectionModalProps) {
-  const { token } = useAuth();
+  const { token, user } = useAuth();
+  const { conversations, fetchConversations } = useConversations();
   const colorScheme = useColorScheme();
   const colors = Colors[colorScheme ?? 'light'];
-  const { showToast } = useToast();
 
   const [friends, setFriends] = useState<Friend[]>([]);
-  const [groups, setGroups] = useState<GroupConversation[]>([]);
   const [loading, setLoading] = useState(false);
+  const [failed, setFailed] = useState(false);
   const [activeTab, setActiveTab] = useState<'friends' | 'groups'>('friends');
   const [search, setSearch] = useState('');
 
   const indicatorAnim = useState(new Animated.Value(0))[0];
 
+  const userId = user?._id;
+  const groups = conversations.filter((c) => c.isGroup) as GroupConversation[];
+
   const fetchData = useCallback(async () => {
     if (!token) return;
     setLoading(true);
+    setFailed(false);
+    const cacheKey = `chromacode_cache_friends_${userId}`;
     try {
-      const [friendsRes, convsRes] = await Promise.all([
-        fetch(`${BASE_URL}/users/friends`, { headers: { Authorization: `Bearer ${token}` } }),
-        fetch(`${BASE_URL}/conversations`, { headers: { Authorization: `Bearer ${token}` } }),
-      ]);
-      if (friendsRes.ok) {
-        const data = await friendsRes.json();
-        setFriends(data);
-      }
-      if (convsRes.ok) {
-        const data = await convsRes.json();
-        const groupConvs: GroupConversation[] = (data.conversations || data || []).filter(
-          (c: any) => c.isGroup
-        );
-        setGroups(groupConvs);
-      }
-    } catch (error) {
-      showToast('Network error while fetching recipients.', 'error');
+      // Show the friends from last time straight away, then refresh them.
+      const saved = await AsyncStorage.getItem(cacheKey).catch(() => null);
+      if (saved) setFriends(JSON.parse(saved));
+
+      const response = await apiFetch(`${BASE_URL}/users/friends`, { headers: { Authorization: `Bearer ${token}` } });
+      if (!response.ok) throw new Error(`HTTP ${response.status}`);
+      const latest: Friend[] = await response.json();
+      setFriends(latest);
+      AsyncStorage.setItem(cacheKey, JSON.stringify(latest)).catch(() => {});
+    } catch {
+      setFailed(true);
     } finally {
       setLoading(false);
     }
-  }, [token]);
+  }, [token, userId]);
 
   // Reset local UI state during render when the modal transitions to visible,
   // instead of calling setState synchronously inside an effect (avoids the
@@ -147,8 +148,9 @@ export default function UserSelectionModal({
       // dependencies, so this cannot re-trigger the effect or loop.
       // eslint-disable-next-line react-hooks/set-state-in-effect
       fetchData();
+      fetchConversations();
     }
-  }, [modalVisible, fetchData]);
+  }, [modalVisible, fetchData, fetchConversations]);
 
   const switchTab = (tab: 'friends' | 'groups') => {
     setActiveTab(tab);
@@ -312,7 +314,7 @@ export default function UserSelectionModal({
           </View>
 
           {/* List */}
-          {loading ? (
+          {loading && activeTab === 'friends' && friends.length === 0 ? (
             <ActivityIndicator
               size="large"
               color={colors.tint}
@@ -327,7 +329,9 @@ export default function UserSelectionModal({
               showsVerticalScrollIndicator={false}
               ListEmptyComponent={
                 <ThemedText style={[styles.emptyText, { color: colors.icon }]}>
-                  {search ? 'No friends found matching your search.' : 'No friends yet. Add some friends to send codes!'}
+                  {failed ? 'Could not load your friends. Close this and try again.'
+                    : search ? 'No friends found matching your search.'
+                    : 'No friends yet. Add some friends to send codes!'}
                 </ThemedText>
               }
             />

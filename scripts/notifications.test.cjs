@@ -24,6 +24,7 @@ function load({ os = 'android', environment = 'standalone', present = () => true
     react: { useEffect() {}, useRef: (v) => ({ current: v }), useState: (v) => [v, () => {}] },
     'react-native': { Platform: { OS: os } },
     '@/constants/api': { getBaseUrl: () => 'https://example.invalid/api' },
+    '@/utils/apiFetch': { apiFetch: async () => ({ ok: true }) },
     './useAuth': { useAuth: () => ({}) },
     'expo-notifications': fakeNotifications,
     'expo-device': fakeDevice,

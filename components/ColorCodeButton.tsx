@@ -1,6 +1,7 @@
 import { ThemedText } from '@/components/themed-text';
 import { Code } from '@/constants/codes';
 import { useColorScheme } from '@/hooks/use-color-scheme';
+import { oneLine } from '@/utils/oneLine';
 import { Ionicons } from '@expo/vector-icons';
 import {
     GestureResponderEvent,
@@ -57,7 +58,7 @@ export function ColorCodeButton({ code, onPress, style }: ColorCodeButtonProps) 
         {/* Footer row: tap hint */}
         <View style={styles.footer}>
           <ThemedText style={[styles.tapHint, { color: colorHex }]}>
-            Tap to send
+            {oneLine('Tap to send')}
           </ThemedText>
           <Ionicons name="send-outline" size={13} color={colorHex} />
         </View>

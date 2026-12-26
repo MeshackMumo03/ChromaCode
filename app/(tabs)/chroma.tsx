@@ -13,7 +13,8 @@ import { useHistory } from '@/hooks/useHistory';
 import { useSettings } from '@/hooks/useSettings';
 import { useSocket } from '@/hooks/useSocket';
 import { useToast } from '@/hooks/useToast';
-import { newClientId, resilientFetch } from '@/utils/resilientFetch';
+import { apiFetch, newClientId } from '@/utils/apiFetch';
+import { oneLine } from '@/utils/oneLine';
 import { Ionicons } from '@expo/vector-icons';
 import * as Haptics from 'expo-haptics';
 import { useFocusEffect, useRouter } from 'expo-router';
@@ -133,7 +134,8 @@ export default function ChromaScreen() {
 
     try {
       if (type === 'group') {
-        const response = await resilientFetch(BASE_URL, `/conversations/${recipientId}/messages`, {
+        const response = await apiFetch(`${BASE_URL}/conversations/${recipientId}/messages`, {
+          repeatable: true,
           method: 'POST',
           headers: {
             'Content-Type': 'application/json',
@@ -158,7 +160,8 @@ export default function ChromaScreen() {
           showToast(data.message || 'Could not send code to group.', 'error');
         }
       } else {
-        const response = await resilientFetch(BASE_URL, '/conversations', {
+        const response = await apiFetch(`${BASE_URL}/conversations`, {
+          repeatable: true,
           method: 'POST',
           headers: {
             'Content-Type': 'application/json',
@@ -307,7 +310,7 @@ export default function ChromaScreen() {
                 activeOpacity={1}
               >
                 <Ionicons name="settings-outline" size={20} color="#fff" />
-                <ThemedText style={styles.fabLabel}>Manage Codes</ThemedText>
+                <ThemedText style={styles.fabLabel}>{oneLine('Manage Codes')}</ThemedText>
               </TouchableOpacity>
             </Animated.View>
           </>

@@ -14,6 +14,7 @@ import { useNavigation, useRouter } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { Alert, Pressable, RefreshControl, ScrollView, StyleSheet, TextInput, TouchableOpacity, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { apiFetch } from '@/utils/apiFetch';
 
 const BASE_URL = getBaseUrl();
 
@@ -63,7 +64,7 @@ export default function ProfileScreen() {
   const fetchFriendRequests = async () => {
     if (!token) return;
     try {
-      const response = await fetch(`${BASE_URL}/users/friend-requests`, {
+      const response = await apiFetch(`${BASE_URL}/users/friend-requests`, {
         headers: { 'Authorization': `Bearer ${token}` },
       });
       const data = await response.json();
@@ -80,7 +81,7 @@ export default function ProfileScreen() {
     }
 
     try {
-      const response = await fetch(`${BASE_URL}/users/profile`, {
+      const response = await apiFetch(`${BASE_URL}/users/profile`, {
         method: 'PUT',
         headers: {
           'Content-Type': 'application/json',
@@ -199,7 +200,7 @@ export default function ProfileScreen() {
 
   const handleRequestAction = async (requestId: string, action: 'accept' | 'decline') => {
     try {
-      const response = await fetch(`${BASE_URL}/users/friend-request/${action}`, {
+      const response = await apiFetch(`${BASE_URL}/users/friend-request/${action}`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
@@ -239,7 +240,7 @@ export default function ProfileScreen() {
           style: 'destructive',
           onPress: async () => {
             try {
-              const response = await fetch(`${BASE_URL}/users/profile`, {
+              const response = await apiFetch(`${BASE_URL}/users/profile`, {
                 method: 'DELETE',
                 headers: { 'Authorization': `Bearer ${token}` },
               });

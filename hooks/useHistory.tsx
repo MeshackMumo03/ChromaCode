@@ -3,6 +3,7 @@ import { Platform } from 'react-native';
 import { Code } from '@/constants/codes';
 import { useAuth } from '@/hooks/useAuth'; // Import useAuth
 import { getBaseUrl } from '@/constants/api'; // Import getBaseUrl from centralized file
+import { apiFetch } from '@/utils/apiFetch';
 
 export interface HistoryItem {
   _id: string;
@@ -53,7 +54,7 @@ export function HistoryProvider({ children }: { children: ReactNode }) {
     }
 
     try {      
-      const response = await fetch(`${BASE_URL}/history`, {
+      const response = await apiFetch(`${BASE_URL}/history`, {
         method: 'GET',
         headers: {
           'Content-Type': 'application/json',
@@ -91,7 +92,7 @@ export function HistoryProvider({ children }: { children: ReactNode }) {
     }
 
     try {      
-      const response = await fetch(`${BASE_URL}/history`, {
+      const response = await apiFetch(`${BASE_URL}/history`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',

@@ -4,6 +4,7 @@ import { useSocket } from './useSocket';
 import { useCatchUp } from './useCatchUp';
 import { getBaseUrl } from '@/constants/api';
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import { apiFetch } from '@/utils/apiFetch';
 
 const BASE_URL = getBaseUrl();
 const CACHE_KEY_CONVERSATIONS = 'chromacode_cache_conversations';
@@ -71,7 +72,7 @@ export function ConversationsProvider({ children }: { children: React.ReactNode 
     if (!token) return;
     setIsLoading(true);
     try {
-      const response = await fetch(`${BASE_URL}/conversations`, {
+      const response = await apiFetch(`${BASE_URL}/conversations`, {
         headers: { 'Authorization': `Bearer ${token}` },
       });
       const data = await response.json();
@@ -92,7 +93,7 @@ export function ConversationsProvider({ children }: { children: React.ReactNode 
   const markAsRead = useCallback(async (conversationId: string) => {
     if (!token) return;
     try {
-      const response = await fetch(`${BASE_URL}/conversations/${conversationId}/read`, {
+      const response = await apiFetch(`${BASE_URL}/conversations/${conversationId}/read`, {
         method: 'PUT',
         headers: { 'Authorization': `Bearer ${token}` },
       });

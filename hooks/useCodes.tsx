@@ -2,6 +2,7 @@ import React, { createContext, useContext, useState, useEffect, ReactNode, useCa
 import { Code } from '@/constants/codes'; // We'll still use the Code interface from here
 import { useAuth } from './useAuth'; // Assuming useAuth is in the same directory
 import { getBaseUrl } from '@/constants/api'; // Import getBaseUrl from centralized file
+import { apiFetch } from '@/utils/apiFetch';
 
 interface CodesContextType {
   codes: Code[];
@@ -41,7 +42,7 @@ export function CodesProvider({ children }: { children: ReactNode }) {
     }
 
     try {
-      const response = await fetch(`${BASE_URL}/codes`, {
+      const response = await apiFetch(`${BASE_URL}/codes`, {
         headers: {
           'Authorization': `Bearer ${token}`,
         },
@@ -70,7 +71,7 @@ export function CodesProvider({ children }: { children: ReactNode }) {
     }
 
     try {
-      const response = await fetch(`${BASE_URL}/codes`, {
+      const response = await apiFetch(`${BASE_URL}/codes`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
@@ -103,7 +104,7 @@ export function CodesProvider({ children }: { children: ReactNode }) {
     }
 
     try {
-      const response = await fetch(`${BASE_URL}/codes/${id}`, {
+      const response = await apiFetch(`${BASE_URL}/codes/${id}`, {
         method: 'PUT',
         headers: {
           'Content-Type': 'application/json',
@@ -136,7 +137,7 @@ export function CodesProvider({ children }: { children: ReactNode }) {
     }
 
     try {
-      const response = await fetch(`${BASE_URL}/codes/${id}`, {
+      const response = await apiFetch(`${BASE_URL}/codes/${id}`, {
         method: 'DELETE',
         headers: {
           'Authorization': `Bearer ${token}`,

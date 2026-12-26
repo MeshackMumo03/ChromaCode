@@ -8,7 +8,7 @@ import { useCatchUp } from "@/hooks/useCatchUp";
 import { useConversations } from "@/hooks/useConversations";
 import { useSocket } from "@/hooks/useSocket";
 import { useToast } from "@/hooks/useToast";
-import { newClientId, resilientFetch } from "@/utils/resilientFetch";
+import { apiFetch, newClientId } from "@/utils/apiFetch";
 import { uploadFileToEndpoint } from "@/utils/uploadFile";
 import { Ionicons } from "@expo/vector-icons";
 import AsyncStorage from "@react-native-async-storage/async-storage";
@@ -895,7 +895,7 @@ export default function ChatScreen() {
       // Fetch latest messages from API
       if (token && id) {
         try {
-          const res = await fetch(
+          const res = await apiFetch(
             `${BASE_URL}/conversations/${id}?page=1&limit=20`,
             {
               headers: { Authorization: `Bearer ${token}` },
@@ -949,7 +949,7 @@ export default function ChatScreen() {
   const catchUp = useCallback(async () => {
     if (!token || !id) return;
     try {
-      const res = await fetch(`${BASE_URL}/conversations/${id}?page=1&limit=20`, {
+      const res = await apiFetch(`${BASE_URL}/conversations/${id}?page=1&limit=20`, {
         headers: { Authorization: `Bearer ${token}` },
       });
       if (!res.ok) return;
@@ -1082,7 +1082,7 @@ export default function ChatScreen() {
         if (!token || !id) return;
         setLoadingMore(true);
         try {
-          const response = await fetch(
+          const response = await apiFetch(
             `${BASE_URL}/conversations/${id}?page=${page}&limit=20`,
             {
               headers: { Authorization: `Bearer ${token}` },
@@ -1155,7 +1155,7 @@ export default function ChatScreen() {
   const handleSendMedia = async (mediaData: any, mediaType: string) => {
     if (!token || !id) return;
     try {
-      const response = await fetch(`${BASE_URL}/conversations/${id}/messages`, {
+      const response = await apiFetch(`${BASE_URL}/conversations/${id}/messages`, {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
@@ -1365,7 +1365,8 @@ export default function ChatScreen() {
     );
 
     try {
-      const response = await resilientFetch(BASE_URL, `/conversations/${id}/messages`, {
+      const response = await apiFetch(`${BASE_URL}/conversations/${id}/messages`, {
+        repeatable: true,
         method: "POST",
         headers: {
           "Content-Type": "application/json",
@@ -1419,7 +1420,7 @@ export default function ChatScreen() {
       Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
 
       try {
-        await fetch(
+        await apiFetch(
           `${BASE_URL}/conversations/${id}/messages/${messageId}/reactions`,
           {
             method: "POST",
@@ -1449,7 +1450,7 @@ export default function ChatScreen() {
             style: "destructive",
             onPress: async () => {
               try {
-                await fetch(
+                await apiFetch(
                   `${BASE_URL}/conversations/${id}/messages/${messageId}`,
                   {
                     method: "DELETE",

@@ -16,6 +16,7 @@ import { getBaseUrl } from '@/constants/api';
 import { StyledButton } from '@/components/StyledButton';
 import { UpdateRow } from '@/components/UpdateRow';
 import { APP_VERSION } from '@/constants/version';
+import { apiFetch } from '@/utils/apiFetch';
 
 const BASE_URL = getBaseUrl();
 
@@ -77,7 +78,7 @@ export default function SettingsScreen() {
 
     setIsChanging(true);
     try {
-      const response = await fetch(`${BASE_URL}/users/profile`, {
+      const response = await apiFetch(`${BASE_URL}/users/profile`, {
         method: 'PUT',
         headers: {
           'Content-Type': 'application/json',
@@ -104,7 +105,7 @@ export default function SettingsScreen() {
 
   const handleResendVerification = async () => {
     try {
-      const response = await fetch(`${BASE_URL}/users/resend-verification`, {
+      const response = await apiFetch(`${BASE_URL}/users/resend-verification`, {
         method: 'POST',
         headers: {
           'Authorization': `Bearer ${token}`,
