@@ -93,7 +93,7 @@ export const InAppToast: React.FC<InAppToastProps> = ({ config, onHide, isDark: 
             useNativeDriver: true,
           }),
         ]).start(() => onHide());
-      }, 3500);
+      }, config.type === 'error' ? 10000 : 3500);
 
       return () => clearTimeout(timer);
     } else {
@@ -133,7 +133,7 @@ export const InAppToast: React.FC<InAppToastProps> = ({ config, onHide, isDark: 
               {config.message}
             </Text>
             {config.subtitle ? (
-              <Text style={[styles.toastSubtitle, { color: subtitleColor }]} numberOfLines={1}>
+              <Text style={[styles.toastSubtitle, { color: subtitleColor }]} numberOfLines={8}>
                 {config.subtitle}
               </Text>
             ) : null}

@@ -8,7 +8,7 @@ import { useCatchUp } from "@/hooks/useCatchUp";
 import { useConversations } from "@/hooks/useConversations";
 import { useSocket } from "@/hooks/useSocket";
 import { useToast } from "@/hooks/useToast";
-import { apiFetch, newClientId } from "@/utils/apiFetch";
+import { apiFetch, failureDetail, newClientId } from "@/utils/apiFetch";
 import { uploadFileToEndpoint } from "@/utils/uploadFile";
 import { Ionicons } from "@expo/vector-icons";
 import AsyncStorage from "@react-native-async-storage/async-storage";
@@ -1391,7 +1391,7 @@ export default function ChatScreen() {
       setMessages((prev) => prev.filter((m) => m._id !== tempId));
       // Give the text back instead of losing it.
       setNewMessage((current) => current || optimisticMsg.text);
-      showToast("Could not reach the server.", "error", "Your message was not sent. Please try again.");
+      showToast("Could not reach the server.", "error", `Your message was not sent. ${failureDetail(error)}`);
     }
   }, [newMessage, token, id, user, replyingTo, BASE_URL]);
 

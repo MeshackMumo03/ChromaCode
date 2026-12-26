@@ -13,7 +13,7 @@ import { useHistory } from '@/hooks/useHistory';
 import { useSettings } from '@/hooks/useSettings';
 import { useSocket } from '@/hooks/useSocket';
 import { useToast } from '@/hooks/useToast';
-import { apiFetch, newClientId } from '@/utils/apiFetch';
+import { apiFetch, failureDetail, newClientId } from '@/utils/apiFetch';
 import { oneLine } from '@/utils/oneLine';
 import { Ionicons } from '@expo/vector-icons';
 import * as Haptics from 'expo-haptics';
@@ -189,7 +189,7 @@ export default function ChromaScreen() {
         }
       }
     } catch (error) {
-      showToast('Could not reach the server.', 'error', 'Your code was not sent. Check your connection and try again.');
+      showToast('Could not reach the server.', 'error', `Your code was not sent. ${failureDetail(error)}`);
     }
   };
 

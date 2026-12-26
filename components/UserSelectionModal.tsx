@@ -21,7 +21,7 @@ import {
     TouchableOpacity,
     View,
 } from 'react-native';
-import { apiFetch } from '@/utils/apiFetch';
+import { apiFetch, failureDetail } from '@/utils/apiFetch';
 
 const BASE_URL = getBaseUrl();
 
@@ -97,7 +97,7 @@ export default function UserSelectionModal({
 
   const [friends, setFriends] = useState<Friend[]>([]);
   const [loading, setLoading] = useState(false);
-  const [failed, setFailed] = useState(false);
+  const [failed, setFailed] = useState('');
   const [activeTab, setActiveTab] = useState<'friends' | 'groups'>('friends');
   const [search, setSearch] = useState('');
 
@@ -109,7 +109,7 @@ export default function UserSelectionModal({
   const fetchData = useCallback(async () => {
     if (!token) return;
     setLoading(true);
-    setFailed(false);
+    setFailed('');
     const cacheKey = `chromacode_cache_friends_${userId}`;
     try {
       // Show the friends from last time straight away, then refresh them.
@@ -121,8 +121,8 @@ export default function UserSelectionModal({
       const latest: Friend[] = await response.json();
       setFriends(latest);
       AsyncStorage.setItem(cacheKey, JSON.stringify(latest)).catch(() => {});
-    } catch {
-      setFailed(true);
+    } catch (error) {
+      setFailed(failureDetail(error));
     } finally {
       setLoading(false);
     }
@@ -329,7 +329,7 @@ export default function UserSelectionModal({
               showsVerticalScrollIndicator={false}
               ListEmptyComponent={
                 <ThemedText style={[styles.emptyText, { color: colors.icon }]}>
-                  {failed ? 'Could not load your friends. Close this and try again.'
+                  {failed ? `Could not load your friends. Close this and try again.\n\n${failed}`
                     : search ? 'No friends found matching your search.'
                     : 'No friends yet. Add some friends to send codes!'}
                 </ThemedText>

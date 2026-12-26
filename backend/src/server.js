@@ -10,6 +10,7 @@ const fs = require('fs');
 const connectDB = require('./db');
 const protect = require('./middleware/authMiddleware');
 const errorHandler = require('./middleware/errorHandler');
+const requestLog = require('./middleware/requestLog');
 const { attachSocketHandlers } = require('./socket');
 
 // Routes
@@ -33,6 +34,8 @@ const app = express();
 // express-rate-limit can't reliably identify client IPs and logs a
 // validation warning on every request.
 app.set('trust proxy', 1);
+
+app.use('/api', requestLog);
 
 // Security Middleware
 app.use(helmet()); // Set security HTTP headers

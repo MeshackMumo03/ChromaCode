@@ -18,6 +18,12 @@ export interface ReleaseNote {
 
 export const RELEASE_NOTES: ReleaseNote[] = [
   {
+    version: '2.92',
+    bullets: [
+      "When something fails to send or load, the app now shows the reason, so it can be fixed.",
+    ],
+  },
+  {
     version: '2.91',
     bullets: [
       "Fixed codes and messages failing to send after your phone changed network or slept.",

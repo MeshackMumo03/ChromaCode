@@ -58,7 +58,8 @@ const viaXhr: Transport = (url, init, timeoutMs) => new Promise((resolve, reject
   };
   xhr.onerror = () => {
     clearTimeout(timer);
-    reject(new Error('Network request failed'));
+    // On failure React Native puts the reason in responseText.
+    reject(new Error(xhr.responseText || 'Network request failed'));
   };
   xhr.open(init.method ?? 'GET', url);
   Object.entries(init.headers ?? {}).forEach(([name, value]) => xhr.setRequestHeader(name, value));
@@ -79,8 +80,11 @@ export async function apiFetch(url: string, { repeatable, ...rest }: ApiInit = {
   const canRetry = repeatable ?? ['GET', 'PUT'].includes(rest.method ?? 'GET');
   const deadline = Date.now() + GIVE_UP_AFTER_MS;
 
+  const reasons: string[] = [];
+
   for (let failures = 0; ;) {
     const used = current;
+    const startedAt = Date.now();
     const isFirstTry = failures === 0 && canRetry;
     try {
       const response = await transports[used](url, init, isFirstTry ? FIRST_TRY_MS : FULL_TRY_MS);
@@ -88,11 +92,17 @@ export async function apiFetch(url: string, { repeatable, ...rest }: ApiInit = {
     } catch (error) {
       if (current === used) current = (used + 1) % transports.length;
       failures += 1;
-      if (!canRetry || failures >= MAX_FAILURES || Date.now() > deadline) throw error;
+      const seconds = ((Date.now() - startedAt) / 1000).toFixed(1);
+      reasons.push(`${used + 1}: ${error instanceof Error ? error.message : error} (${seconds}s)`);
+      if (!canRetry || failures >= MAX_FAILURES || Date.now() > deadline) throw new Error(reasons.join('\n'));
     }
     await new Promise((resolve) => setTimeout(resolve, RETRY_DELAY_MS));
   }
 }
+
+/** Why a request failed, short enough to show under an error message. */
+export const failureDetail = (error: unknown) =>
+  `Details: ${error instanceof Error ? error.message : String(error)}`.slice(0, 400);
 
 /** An ID for one send, shared by its retries so the server saves it only once. */
 export const newClientId = () => `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 12)}`;

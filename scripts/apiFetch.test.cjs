@@ -31,7 +31,10 @@ function load({ fetch: viaFetch = [], xhr: viaXhr = [] }, OS = 'android') {
       const reply = viaXhr.shift();
       if (reply === 'hang') return;
       setImmediate(() => {
-        if (reply === 'drop') return this.onerror();
+        if (reply === 'drop') {
+          this.responseText = 'no route';
+          return this.onerror();
+        }
         this.status = reply;
         this.responseText = '{"via":"xhr"}';
         this.onload();
@@ -94,7 +97,7 @@ test('gateway errors while the server wakes up are retried', async () => {
 
 test('a phone with no network gives up instead of trying forever', async () => {
   const { apiFetch, calls } = load({ fetch: ['drop', 'drop'], xhr: ['drop', 'drop'] });
-  await assert.rejects(apiFetch('https://x/api'), /failed/);
+  await assert.rejects(apiFetch('https://x/api'), /^Error: 1: .*Network request failed .*\n2: .*no route .*\n1: .*\n2: /);
   assert.equal(calls.length, 4);
 });
 
